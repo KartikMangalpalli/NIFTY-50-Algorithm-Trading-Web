@@ -36,7 +36,7 @@ function App() {
   const [historyLoading,setHistoryLoading]=useState(false);
   const [historyError,setHistoryError]=useState("");
   const [startDate,setStartDate]=useState("2025-01-01");
-  const [endDate,setEndDate]=useState("2026-01-01");
+  const [endDate,setEndDate]=useState("2026-12-31");
   const [historyLimit,setHistoryLimit]=useState("250");
 
   const refreshLiveQuote=async()=>{
@@ -87,7 +87,7 @@ function App() {
   const benchmark=comparison?.benchmark;
   const bestStrategy=comparison?.strategies?.reduce((a,b)=>a.metrics.cagr_pct>b.metrics.cagr_pct?a:b,comparison.strategies[0]);
   const pageTitle=page==="overview"?"Market overview":page==="strategies"?"Strategy analysis":"Historical data";
-  const pageDescription=page==="overview"?"Monitor NIFTY 50 strategy performance, market regimes and historical risk.":page==="strategies"?"Inspect each strategy's historical performance and compare risk-adjusted results.":"Explore the bundled NIFTY 50 daily OHLCV dataset with date filters.";
+  const pageDescription=page==="overview"?"Monitor NIFTY 50 strategy performance, market regimes and historical risk.":page==="strategies"?"Inspect each strategy's historical performance and compare risk-adjusted results.":"Explore bundled NIFTY 50 history and newly available Angel One daily candles.";
   const nav=(id,label,Icon)=><button className={`nav-item ${page===id?"active":""}`} onClick={()=>setPage(id)}><Icon size={17}/>{label}</button>;
 
   return <div className="app-shell">
@@ -190,9 +190,9 @@ function StrategySignalsPanel({data,error}){
 
 function HistoryPage({rows,loading,error,startDate,setStartDate,endDate,setEndDate,limit,setLimit,onSearch,summary}){
   return <div className="page-stack">
-    <section className="metrics-grid history-summary"><MetricCard label="TOTAL TRADING SESSIONS" value={summary.trading_days.toLocaleString("en-IN")} detail="Bundled daily dataset" icon={Database}/><MetricCard label="DATA START" value={summary.start_date} detail="First available session" icon={CalendarDays}/><MetricCard label="DATA END" value={summary.end_date} detail="Last available session" icon={Clock3}/><MetricCard label="SOURCE DATA MISSING" value={Object.values(summary.source_missing_values || {}).reduce((a,b)=>a+b,0)} detail={`${Object.values(summary.derived_missing_values || {}).reduce((a,b)=>a+b,0)} expected derived boundary values`} icon={ShieldCheck} tone="green"/></section>
-    <section className="panel"><div className="panel-heading"><div><div className="eyebrow">DATA EXPLORER</div><h3>NIFTY 50 historical prices</h3><p>Filter daily OHLCV observations from the bundled Excel dataset</p></div><span className="table-count">DAILY DATA</span></div>
-      <div className="filter-bar"><label>FROM<input type="date" min={summary.start_date} max={summary.end_date} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label><label>TO<input type="date" min={summary.start_date} max={summary.end_date} value={endDate} onChange={e=>setEndDate(e.target.value)}/></label><label>ROWS<select value={limit} onChange={e=>setLimit(e.target.value)}><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1000</option></select></label><button className="primary-btn filter-btn" onClick={onSearch} disabled={loading}><Search size={15}/> Apply filters</button></div>
+    <section className="metrics-grid history-summary"><MetricCard label="TOTAL TRADING SESSIONS" value={summary.trading_days.toLocaleString("en-IN")} detail={`${summary.new_daily_candles||0} new Angel One candles`} icon={Database}/><MetricCard label="DATA START" value={summary.start_date} detail="First available session" icon={CalendarDays}/><MetricCard label="DATA END" value={summary.end_date} detail={summary.data_status==="live_daily_candles"?"Latest Angel One daily candle":"Last bundled session"} icon={Clock3}/><MetricCard label="SOURCE DATA MISSING" value={Object.values(summary.source_missing_values || {}).reduce((a,b)=>a+b,0)} detail={`${Object.values(summary.derived_missing_values || {}).reduce((a,b)=>a+b,0)} expected derived boundary values`} icon={ShieldCheck} tone="green"/></section>
+    <section className="panel"><div className="panel-heading"><div><div className="eyebrow">DATA EXPLORER</div><h3>NIFTY 50 historical prices</h3><p>{summary.source||"Bundled Excel dataset"} · {summary.new_daily_candles||0} additional daily candles</p></div><span className="table-count">{summary.data_status==="live_daily_candles"?"LIVE + HISTORY":"HISTORICAL DATA"}</span></div>
+      <div className="filter-bar"><label>FROM<input type="date" min={summary.start_date} max={summary.end_date} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label><label>TO<input type="date" min={summary.start_date} max={summary.end_date} value={endDate<=summary.end_date?endDate:summary.end_date} onChange={e=>setEndDate(e.target.value)}/></label><label>ROWS<select value={limit} onChange={e=>setLimit(e.target.value)}><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1000</option></select></label><button className="primary-btn filter-btn" onClick={onSearch} disabled={loading}><Search size={15}/> Apply filters</button></div>
       {error&&<p className="inline-error">{error}</p>}
       {loading?<div className="table-loading"><span className="loader"/> Loading historical prices…</div>:<>
         <div className="history-result">Showing <b>{rows.length}</b> records · Sorted oldest to newest · Maximum {limit} rows</div>

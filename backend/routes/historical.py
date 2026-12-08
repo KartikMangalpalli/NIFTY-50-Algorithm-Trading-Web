@@ -1,8 +1,6 @@
-"""Endpoints backed by the project's bundled historical NIFTY 50 data."""
+"""Historical NIFTY 50 data endpoints."""
 from datetime import date
-
 from fastapi import APIRouter, HTTPException, Query
-
 from backend.services.historical_data import get_dataset_summary, get_historical_prices
 
 router = APIRouter(prefix="/api/historical", tags=["Historical Data"])
@@ -32,7 +30,12 @@ def historical_prices(
             end_date.isoformat() if end_date else None,
             limit,
         )
-        return {"symbol": "NIFTY 50", "count": len(rows), "prices": rows}
+        return {
+            "symbol": "NIFTY 50",
+            "count": len(rows),
+            "source": "Bundled Excel dataset + Angel One SmartAPI daily candles when available",
+            "prices": rows,
+        }
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail="Historical dataset is not available on the server.") from exc
     except Exception as exc:
