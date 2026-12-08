@@ -173,7 +173,7 @@ function StrategySignalsPanel({data,error}){
   const [expanded,setExpanded]=useState("");
   const badgeClass=(signal)=>signal==="BUY"?"signal-buy":signal==="SELL"?"signal-sell":"signal-hold";
   return <section className="panel signal-panel">
-    <div className="panel-heading"><div><div className="eyebrow">LATEST AVAILABLE DAILY CLOSE</div><h3>Strategy signal monitor</h3><p>Six strategy states calculated from the historical dataset</p></div><span className="table-count">{data?.calculated_at||"SIGNALS"}</span></div>
+    <div className="panel-heading"><div><div className="eyebrow">LATEST AVAILABLE DAILY CLOSE</div><h3>Strategy signal monitor</h3><p>{data?.data_source||"Fetching strategy data source…"}</p></div><span className="table-count">{data?.calculated_at||"SIGNALS"}</span></div>
     {error?<p className="inline-error">{error}</p>:!data?<div className="signal-loading">Loading strategy signals…</div>:<>
       <div className="signal-context"><div><span>MARKET REGIME</span><b>{data.market_regime}</b></div><div><span>LAST HISTORICAL CLOSE</span><b>{money(data.latest_close)}</b></div><div><span>MA SYSTEM SELECTED</span><b>{data.ma_system_selected_on_validation}</b></div></div>
       <div className="signal-grid">{data.signals.map(item=><article className="signal-card" key={item.name}>
