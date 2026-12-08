@@ -102,3 +102,43 @@ VITE_API_BASE_URL=http://127.0.0.1:8000
 ```
 
 The live quote area is optional and depends on valid Angel One API configuration. Historical backtests and strategy comparisons do not require Angel One credentials.
+
+## Run the complete application with Docker
+
+Docker and the Docker Compose plugin are required. Docker Desktop is recommended on Windows.
+
+1. Make sure Docker Desktop is running.
+2. From the repository root, copy `.env.example` to `.env` if you want to enable Angel One live quotes.
+3. Add your own Angel One credentials to the local `.env` file. Leave the values blank if you only want to use historical data. Never commit this file.
+4. Build and start both containers:
+
+```bash
+docker compose up --build
+```
+
+5. Open the application:
+   - Frontend: http://localhost:5173
+   - Backend health: http://localhost:8000/api/health
+   - Backend API documentation: http://localhost:8000/docs
+
+To stop the application, press `Ctrl+C` in the terminal and run:
+
+```bash
+docker compose down
+```
+
+To rebuild after code changes:
+
+```bash
+docker compose up --build
+```
+
+### Docker files
+
+- `backend/Dockerfile`: builds the FastAPI backend image and includes the bundled historical dataset.
+- `frontend/Dockerfile`: builds the React application and serves its production files using Nginx.
+- `frontend/nginx.conf`: configures frontend routing and the internal API proxy.
+- `docker-compose.yml`: starts the backend and frontend together, publishes their local ports, and waits for the backend health check.
+- `.dockerignore`: excludes local environments, credentials, caches and generated frontend files from Docker build contexts.
+
+The application remains a research and decision-support system. Docker does not enable automatic order placement. Angel One credentials are optional for historical analysis and required only for live quote functionality.
