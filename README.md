@@ -63,3 +63,42 @@ backend/
 ## Security
 
 Credentials and session tokens must remain local in environment variables. Do not send them through chat, commit them to Git, or expose them to the React browser client. All SmartAPI requests are made by the Python backend.
+
+
+## Frontend dashboard
+
+The React + Vite dashboard is located in `frontend/`. It reads the historical summary and strategy comparison from the FastAPI backend and displays the six strategy results, equity curves, market regime distribution, and backtest assumptions.
+
+### Run the dashboard locally
+
+Keep the backend running in one terminal:
+
+```bash
+uvicorn backend.main:app --reload
+```
+
+Open a second terminal from the repository root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (normally http://127.0.0.1:5173).
+
+### Production build
+
+From the `frontend/` directory:
+
+```bash
+npm run build
+```
+
+The frontend uses `http://127.0.0.1:8000` as its default API base URL. To use another backend URL, create a local `.env` file in `frontend/` with:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+The live quote area is optional and depends on valid Angel One API configuration. Historical backtests and strategy comparisons do not require Angel One credentials.
