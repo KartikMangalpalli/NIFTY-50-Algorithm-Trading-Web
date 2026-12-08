@@ -46,7 +46,7 @@ function App() {
       const body=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(body.detail||`Market API returned ${response.status}`);
       setLive(body);
-    }catch(e){setLive(null);setLiveError(e.message||"Live quote unavailable.");}
+    }catch(e){setLiveError(e.message||"Live quote unavailable.");}
     finally{setLiveLoading(false);}
   };
   const loadData=async()=>{
@@ -116,10 +116,11 @@ function App() {
           </section>
           <section className="panel live-quote-panel">
             <div className="live-quote-heading">
-              <div><div className="eyebrow">ANGEL ONE · LIVE MARKET DATA</div><h3>NIFTY 50 live quote</h3><p>{live?.retrieved_at ? "Last updated " + new Date(live.retrieved_at).toLocaleTimeString("en-IN") : "Waiting for a live market quote"}</p></div>
+              <div><div className="eyebrow">ANGEL ONE · LIVE MARKET DATA</div><h3>NIFTY 50 live quote</h3><p>{live?.retrieved_at ? "Last successful update " + new Date(live.retrieved_at).toLocaleString("en-IN") : "Waiting for a live market quote"} · Auto-refresh every 60 seconds</p></div>
               <div className="live-quote-actions"><span className={live?"quote-status online":"quote-status offline"}><i/>{live?"CONNECTED":"NOT CONNECTED"}</span><button className="secondary-btn" onClick={refreshLiveQuote} disabled={liveLoading}><RefreshCw size={14}/>{liveLoading?"Refreshing":"Refresh quote"}</button></div>
             </div>
-            {liveError&&<p className="inline-error live-error">{liveError}</p>}
+            {liveError&&<p className="inline-error live-error">{liveError} {live?.retrieved_at? "Showing last successful quote.":""}</p>}
+            {live?.market_status_label&&<div className="market-session-row"><span className={live.session_window==="REGULAR_HOURS"?"session-indicator scheduled":"session-indicator closed"}/><b>{live.market_status_label}</b><small>{live.schedule_note}</small></div>}
             {live?.ltp!=null?<div className="live-quote-grid">
               <div className="live-price"><span>LAST TRADED PRICE</span><strong>{money(live.ltp)}</strong><small>{live.source||"Angel One SmartAPI"}</small></div>
               <div><span>OPEN</span><b>{money(live.open)}</b></div><div><span>DAY HIGH</span><b>{money(live.high)}</b></div><div><span>DAY LOW</span><b>{money(live.low)}</b></div>

@@ -1,6 +1,7 @@
 """Market data services and safe merge of Angel One daily candles."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, time
 from typing import Any
+from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
@@ -8,6 +9,24 @@ from backend.integrations.angel_one import AngelOneClient
 from backend.services.historical_data import _dataset
 
 _angel = AngelOneClient()
+_INDIA = ZoneInfo("Asia/Kolkata")
+
+
+def get_market_session_status(now: datetime | None = None) -> dict[str, str]:
+    """Return a schedule-based NSE session window, not a holiday-aware exchange status."""
+    local_now = (now or datetime.now(_INDIA)).astimezone(_INDIA)
+    weekday = local_now.weekday() < 5
+    within_hours = weekday and time(9, 15) <= local_now.time().replace(tzinfo=None) <= time(15, 30)
+    return {
+        "session_window": "REGULAR_HOURS" if within_hours else "OUTSIDE_REGULAR_HOURS",
+        "market_status_label": (
+            "Within regular trading hours (holiday calendar not checked)"
+            if within_hours else "Outside regular trading hours"
+        ),
+        "timezone": "Asia/Kolkata",
+        "checked_at": local_now.isoformat(),
+        "schedule_note": "Weekday and regular-hours estimate only; NSE holidays and special sessions are not checked.",
+    }
 
 
 def get_market_status_snapshot() -> dict[str, Any]:
@@ -17,7 +36,8 @@ def get_market_status_snapshot() -> dict[str, Any]:
         "open": quote.get("open"), "high": quote.get("high"),
         "low": quote.get("low"), "close": quote.get("close"),
         "source": "Angel One SmartAPI",
-        "retrieved_at": datetime.now().astimezone().isoformat(),
+        "retrieved_at": datetime.now(_INDIA).isoformat(),
+        **get_market_session_status(),
     }
 
 
