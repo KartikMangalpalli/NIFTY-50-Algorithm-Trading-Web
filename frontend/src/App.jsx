@@ -25,6 +25,8 @@ function App() {
   const [summary,setSummary]=useState(null);
   const [comparison,setComparison]=useState(null);
   const [live,setLive]=useState(null);
+  const [liveLoading,setLiveLoading]=useState(false);
+  const [liveError,setLiveError]=useState("");
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(true);
   const [selectedStrategy,setSelectedStrategy]=useState("Adaptive Strategy Selection");
@@ -35,6 +37,16 @@ function App() {
   const [endDate,setEndDate]=useState("2026-01-01");
   const [historyLimit,setHistoryLimit]=useState("250");
 
+  const refreshLiveQuote=async()=>{
+    setLiveLoading(true);setLiveError("");
+    try{
+      const response=await fetch(`${API}/api/market/nifty50`);
+      const body=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(body.detail||`Market API returned ${response.status}`);
+      setLive(body);
+    }catch(e){setLive(null);setLiveError(e.message||"Live quote unavailable.");}
+    finally{setLiveLoading(false);}
+  };
   const loadData=async()=>{
     setLoading(true);setError("");
     try{
@@ -43,7 +55,7 @@ function App() {
       if(!cr.ok){const body=await cr.json().catch(()=>({}));throw new Error(body.detail||`Strategy API returned ${cr.status}`);}
       const [s,c]=await Promise.all([sr.json(),cr.json()]);
       setSummary(s);setComparison(c);
-      fetch(`${API}/api/market/nifty50`).then(r=>r.ok?r.json():null).then(setLive).catch(()=>setLive(null));
+      refreshLiveQuote();
     }catch(e){setError(e.message||"Could not connect to backend.");}
     finally{setLoading(false);}
   };
@@ -61,6 +73,11 @@ function App() {
     finally{setHistoryLoading(false);}
   };
   useEffect(()=>{loadData();},[]);
+  useEffect(()=>{
+    refreshLiveQuote();
+    const timer=setInterval(refreshLiveQuote,60000);
+    return ()=>clearInterval(timer);
+  },[]);
   useEffect(()=>{if(page==="history")loadHistory();},[page]);
   const selected=comparison?.strategies?.find(s=>s.name===selectedStrategy)||comparison?.strategies?.[0];
   const chartData=useMemo(()=>comparison?.equity_curve?.filter((_,i)=>i%5===0||i===comparison.equity_curve.length-1)||[],[comparison]);
@@ -92,8 +109,20 @@ function App() {
             <div className="market-title"><div className="index-icon"><TrendingUp size={20}/></div><div><small>INDIAN EQUITY INDEX</small><h2>NIFTY 50</h2></div></div>
             <div className="market-stat"><small>DATA COVERAGE</small><b>{summary?.trading_days?.toLocaleString("en-IN")} <em>sessions</em></b></div>
             <div className="market-stat"><small>HISTORICAL RANGE</small><b>{summary?.start_date} <em>to</em> {summary?.end_date}</b></div>
-            <div className="market-stat"><small>LIVE QUOTE</small><b>{live?.data?.ltp?money(live.data.ltp):"Not connected"} <em>{live?.data?.ltp?"Angel One":"Historical mode"}</em></b></div>
+            <div className="market-stat"><small>LIVE QUOTE</small><b>{live?.ltp?money(live.ltp):"Not connected"} <em>{live?.ltp?"Angel One":"Historical mode"}</em></b></div>
             <div className="market-live"><span className="live-dot"/> DATA READY</div>
+          </section>
+          <section className="panel live-quote-panel">
+            <div className="live-quote-heading">
+              <div><div className="eyebrow">ANGEL ONE · LIVE MARKET DATA</div><h3>NIFTY 50 live quote</h3><p>{live?.retrieved_at ? "Last updated " + new Date(live.retrieved_at).toLocaleTimeString("en-IN") : "Waiting for a live market quote"}</p></div>
+              <div className="live-quote-actions"><span className={live?"quote-status online":"quote-status offline"}><i/>{live?"CONNECTED":"NOT CONNECTED"}</span><button className="secondary-btn" onClick={refreshLiveQuote} disabled={liveLoading}><RefreshCw size={14}/>{liveLoading?"Refreshing":"Refresh quote"}</button></div>
+            </div>
+            {liveError&&<p className="inline-error live-error">{liveError}</p>}
+            {live?.ltp!=null?<div className="live-quote-grid">
+              <div className="live-price"><span>LAST TRADED PRICE</span><strong>{money(live.ltp)}</strong><small>{live.source||"Angel One SmartAPI"}</small></div>
+              <div><span>OPEN</span><b>{money(live.open)}</b></div><div><span>DAY HIGH</span><b>{money(live.high)}</b></div><div><span>DAY LOW</span><b>{money(live.low)}</b></div>
+              <div><span>PREVIOUS CLOSE</span><b>{money(live.close)}</b></div><div><span>CHANGE</span><b className={Number(live.ltp)-Number(live.close)>=0?"positive":"negative"}>{money(Number(live.ltp)-Number(live.close))} ({(((Number(live.ltp)-Number(live.close))/Number(live.close))*100).toFixed(2)}%)</b></div>
+            </div>:<div className="live-quote-empty">{liveLoading?"Retrieving the latest quote…":"Live quote is unavailable. Historical analysis remains available."}</div>}
           </section>
           <section className="metrics-grid">
             <MetricCard label="BEST STRATEGY CAGR" value={pct(bestStrategy?.metrics.cagr_pct)} detail={bestStrategy?.name} icon={TrendingUp} tone="green"/>
