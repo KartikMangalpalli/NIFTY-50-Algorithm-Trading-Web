@@ -24,6 +24,8 @@ function App() {
   const [page,setPage]=useState("overview");
   const [summary,setSummary]=useState(null);
   const [comparison,setComparison]=useState(null);
+  const [strategySignals,setStrategySignals]=useState(null);
+  const [signalError,setSignalError]=useState("");
   const [live,setLive]=useState(null);
   const [liveLoading,setLiveLoading]=useState(false);
   const [liveError,setLiveError]=useState("");
@@ -55,6 +57,7 @@ function App() {
       if(!cr.ok){const body=await cr.json().catch(()=>({}));throw new Error(body.detail||`Strategy API returned ${cr.status}`);}
       const [s,c]=await Promise.all([sr.json(),cr.json()]);
       setSummary(s);setComparison(c);
+      try{const gr=await fetch(`${API}/api/strategies/signals`);const g=await gr.json();if(!gr.ok)throw new Error(g.detail||"Signal API unavailable");setStrategySignals(g);setSignalError("");}catch(signalErr){setSignalError(signalErr.message||"Could not load strategy signals.");}
       refreshLiveQuote();
     }catch(e){setError(e.message||"Could not connect to backend.");}
     finally{setLoading(false);}
@@ -136,7 +139,7 @@ function App() {
           <section className="panel comparison-panel"><div className="panel-heading"><div><div className="eyebrow">MODEL SCORECARD</div><h3>Strategy comparison</h3><p>Full-period backtest results across all six systems</p></div><span className="table-count">06 STRATEGIES</span></div><div className="table-wrap"><table><thead><tr><th>STRATEGY</th><th>CAGR</th><th>SHARPE</th><th>MAX DRAWDOWN</th><th>WIN RATE</th><th>EXPOSURE</th><th>FINAL VALUE</th></tr></thead><tbody>{comparison.strategies.map((s,i)=><tr key={s.name} onClick={()=>{setSelectedStrategy(s.name);setPage("strategies");}}><td><span className="strategy-dot" style={{background:palette[i]}}/>{s.name}</td><td className="positive">{pct(s.metrics.cagr_pct)}</td><td>{num(s.metrics.sharpe_ratio,3)}</td><td className="negative">{pct(s.metrics.max_drawdown_pct)}</td><td>{pct(s.metrics.win_rate_pct)}</td><td>{pct(s.metrics.exposure_pct)}</td><td>{money(s.metrics.final_value)}</td></tr>)}<tr className="benchmark-row"><td>NIFTY 50 Buy & Hold</td><td className="positive">{pct(benchmark?.cagr_pct)}</td><td>{num(benchmark?.sharpe_ratio,3)}</td><td className="negative">{pct(benchmark?.max_drawdown_pct)}</td><td>—</td><td>100.00%</td><td>{money(benchmark?.final_value)}</td></tr></tbody></table></div></section>
         </>}
 
-        {page==="strategies"&&<StrategyPage comparison={comparison} selected={selected} selectedStrategy={selectedStrategy} setSelectedStrategy={setSelectedStrategy}/>}
+        {page==="strategies"&&<StrategyPage comparison={comparison} selected={selected} selectedStrategy={selectedStrategy} setSelectedStrategy={setSelectedStrategy} signals={strategySignals} signalError={signalError}/>}
         {page==="history"&&<HistoryPage rows={history} loading={historyLoading} error={historyError} startDate={startDate} setStartDate={setStartDate} endDate={endDate} setEndDate={setEndDate} limit={historyLimit} setLimit={setHistoryLimit} onSearch={loadHistory} summary={summary}/>}
       </>}
       <footer><span>QUANTEDGE · NIFTY 50 ALGO TRADING DECISION SYSTEM</span><span>Research & backtesting interface · No order execution</span></footer>
@@ -144,7 +147,7 @@ function App() {
   </div>;
 }
 
-function StrategyPage({comparison,selected,selectedStrategy,setSelectedStrategy}){
+function StrategyPage({comparison,selected,selectedStrategy,setSelectedStrategy,signals,signalError}){
   const metrics=selected?.metrics||{};
   const scoreRows=[
     ["CAGR",pct(metrics.cagr_pct)],["Total return",pct(metrics.total_return_pct)],["Sharpe ratio",num(metrics.sharpe_ratio,3)],
@@ -154,6 +157,7 @@ function StrategyPage({comparison,selected,selectedStrategy,setSelectedStrategy}
     ["Completed trades",metrics.completed_trades??"—"],["Final portfolio value",money(metrics.final_value)]
   ];
   return <div className="page-stack">
+    <StrategySignalsPanel data={signals} error={signalError}/>
     <section className="panel strategy-detail"><div className="panel-heading"><div><div className="eyebrow">INDIVIDUAL MODEL REVIEW</div><h3>Strategy performance</h3><p>Historical backtest metrics using the common execution assumptions</p></div><span className="table-count">2016–2026</span></div>
       <label className="select-label">SELECT STRATEGY</label><select className="wide-select" value={selectedStrategy} onChange={e=>setSelectedStrategy(e.target.value)}>{comparison.strategies.map(s=><option key={s.name}>{s.name}</option>)}</select>
       <div className="strategy-detail-grid"><div className="strategy-highlight"><span>COMPOUND ANNUAL GROWTH</span><strong>{pct(metrics.cagr_pct)}</strong><small>{selectedStrategy}</small></div><div className="strategy-highlight"><span>FINAL PORTFOLIO VALUE</span><strong>{money(metrics.final_value)}</strong><small>Initial capital {money(comparison.assumptions.initial_capital)}</small></div><div className="strategy-highlight"><span>RISK-ADJUSTED RETURN</span><strong>{num(metrics.sharpe_ratio,3)}</strong><small>Sharpe ratio</small></div></div>
@@ -162,6 +166,26 @@ function StrategyPage({comparison,selected,selectedStrategy,setSelectedStrategy}
     <section className="panel"><div className="panel-heading"><div><div className="eyebrow">CROSS-STRATEGY SCORECARD</div><h3>Compare all strategies</h3><p>Select a row to inspect its metrics above</p></div></div><div className="table-wrap"><table><thead><tr><th>STRATEGY</th><th>CAGR</th><th>SHARPE</th><th>MAX DRAWDOWN</th><th>WIN RATE</th><th>FINAL VALUE</th></tr></thead><tbody>{comparison.strategies.map((s,i)=><tr key={s.name} className={selectedStrategy===s.name?"row-selected":""} onClick={()=>setSelectedStrategy(s.name)}><td><span className="strategy-dot" style={{background:palette[i]}}/>{s.name}{s.selected_ma_system&&<small className="sub-label">{s.selected_ma_system}</small>}</td><td className="positive">{pct(s.metrics.cagr_pct)}</td><td>{num(s.metrics.sharpe_ratio,3)}</td><td className="negative">{pct(s.metrics.max_drawdown_pct)}</td><td>{pct(s.metrics.win_rate_pct)}</td><td>{money(s.metrics.final_value)}</td></tr>)}</tbody></table></div></section>
     <section className="panel"><div className="panel-heading"><div><div className="eyebrow">METHODOLOGY</div><h3>Backtest assumptions</h3><p>Applied consistently across the strategy comparison</p></div></div><div className="assumption-grid"><div><span>Initial capital</span><b>{money(comparison.assumptions.initial_capital)}</b></div><div><span>Transaction cost</span><b>{comparison.assumptions.transaction_cost_bps_round_trip} bps round trip</b></div><div><span>Execution</span><b>{comparison.assumptions.execution}</b></div><div><span>Direction</span><b>{comparison.assumptions.direction}</b></div><div><span>Validation period</span><b>{comparison.assumptions.validation_period.start} to {comparison.assumptions.validation_period.end}</b></div><div><span>MA system selection</span><b>{comparison.ma_selection.selected_system}</b></div></div><p className="disclaimer">{comparison.disclaimer}</p></section>
   </div>;
+}
+
+
+function StrategySignalsPanel({data,error}){
+  const [expanded,setExpanded]=useState("");
+  const badgeClass=(signal)=>signal==="BUY"?"signal-buy":signal==="SELL"?"signal-sell":"signal-hold";
+  return <section className="panel signal-panel">
+    <div className="panel-heading"><div><div className="eyebrow">LATEST AVAILABLE DAILY CLOSE</div><h3>Strategy signal monitor</h3><p>Six strategy states calculated from the historical dataset</p></div><span className="table-count">{data?.calculated_at||"SIGNALS"}</span></div>
+    {error?<p className="inline-error">{error}</p>:!data?<div className="signal-loading">Loading strategy signals…</div>:<>
+      <div className="signal-context"><div><span>MARKET REGIME</span><b>{data.market_regime}</b></div><div><span>LAST HISTORICAL CLOSE</span><b>{money(data.latest_close)}</b></div><div><span>MA SYSTEM SELECTED</span><b>{data.ma_system_selected_on_validation}</b></div></div>
+      <div className="signal-grid">{data.signals.map(item=><article className="signal-card" key={item.name}>
+        <div className="signal-card-top"><b>{item.name}</b><span className={badgeClass(item.signal)}>{item.signal}</span></div>
+        <div className="signal-position">{item.position==="LONG"?"Long position state":"Flat position state"}</div>
+        <p>{item.method}</p>
+        <button className="signal-details-btn" onClick={()=>setExpanded(expanded===item.name?"":item.name)}>{expanded===item.name?"Hide indicator details":"View indicator details"} <ChevronDown size={13}/></button>
+        {expanded===item.name&&<div className="signal-indicators">{Object.entries(item.indicators).map(([label,value])=><div key={label}><span>{label}</span><b>{value===null?"—":String(value)}</b></div>)}</div>}
+      </article>)}</div>
+      <p className="signal-disclaimer"><ShieldCheck size={14}/>{data.disclaimer}</p>
+    </>}
+  </section>;
 }
 
 function HistoryPage({rows,loading,error,startDate,setStartDate,endDate,setEndDate,limit,setLimit,onSearch,summary}){
