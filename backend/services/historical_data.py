@@ -27,6 +27,8 @@ def get_dataset_summary() -> dict[str, Any]:
         "trading_days": int(len(df)),
         "columns": list(df.columns),
         "missing_values": {key: int(value) for key, value in df.isna().sum().items()},
+        "source_missing_values": {key: int(df[key].isna().sum()) for key in ["OPEN", "HIGH", "LOW", "CLOSE", "SHARES_TRADED", "TURNOVER_CR"]},
+        "derived_missing_values": {key: int(df[key].isna().sum()) for key in ["PREV_CLOSE", "DAILY_RETURN", "LOG_RETURN", "NEXT_OPEN"]},
         "splits": {
             "train": {"start": train.index.min().date().isoformat(), "end": train.index.max().date().isoformat(), "rows": int(len(train))},
             "validation": {"start": validation.index.min().date().isoformat(), "end": validation.index.max().date().isoformat(), "rows": int(len(validation))},
