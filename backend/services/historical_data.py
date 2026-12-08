@@ -6,7 +6,6 @@ import pandas as pd
 
 from backend.modules.data_loader import load_data, split_data
 from backend.integrations.angel_one import AngelOneConfigurationError
-from backend.services.market_data import get_latest_combined_daily_data
 
 DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "NIFTY_50_Historical_01012016_to_01012026.xlsx"
 
@@ -18,6 +17,7 @@ def _dataset() -> pd.DataFrame:
 
 def _current_dataset() -> tuple[pd.DataFrame, dict[str, Any]]:
     try:
+        from backend.services.market_data import get_latest_combined_daily_data
         return get_latest_combined_daily_data()
     except Exception as exc:
         return _dataset(), {
