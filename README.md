@@ -67,7 +67,7 @@ Credentials and session tokens must remain local in environment variables. Do no
 
 ## Frontend dashboard
 
-The React + Vite dashboard is located in `frontend/`. It reads the historical summary and strategy comparison from the FastAPI backend and displays the six strategy results, equity curves, market regime distribution, and backtest assumptions.
+The React + Vite dashboard is located in `frontend/`. It includes an Overview page, a Strategy Analysis page with individual strategy metrics and cross-strategy comparison, and a Historical Data explorer with date filters, a close-price chart, and OHLCV records. It reads data from the FastAPI backend.
 
 ### Run the dashboard locally
 
