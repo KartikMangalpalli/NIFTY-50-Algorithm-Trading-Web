@@ -40,6 +40,7 @@ uvicorn backend.main:app --reload
 - NIFTY 50 live snapshot (Angel One credentials required): http://127.0.0.1:8000/api/market/nifty50
 - Historical dataset summary: http://127.0.0.1:8000/api/historical/nifty50/summary
 - Historical OHLCV prices: http://127.0.0.1:8000/api/historical/nifty50/prices?limit=500
+- Strategy comparison: http://127.0.0.1:8000/api/strategies/comparison
 
 Market-data endpoints require valid Angel One SmartAPI credentials. The configured NIFTY 50 instrument token must be verified against Angel One's current instrument master before live testing.
 
