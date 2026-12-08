@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
 from backend.routes.market import router as market_router
+from backend.routes.historical import router as historical_router
 
 settings = get_settings()
 app = FastAPI(
@@ -19,6 +20,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(market_router)
+app.include_router(historical_router)
 
 
 @app.get("/api/health", tags=["System"])

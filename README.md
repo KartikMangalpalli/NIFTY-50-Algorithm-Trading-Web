@@ -7,7 +7,8 @@ Part 2 of the NIFTY 50 Algo Trading Decision System. This repository contains th
 - FastAPI backend foundation
 - Angel One SmartAPI read-only market-data adapter
 - Existing Part 1 Python modules copied into `backend/modules/`
-- Historical dataset location: `backend/data/`
+- Bundled NIFTY 50 historical dataset in `backend/data/` (2016–2026)
+- Historical summary and OHLCV API endpoints
 - No automatic order placement and no ML price prediction
 
 ## Backend setup
@@ -26,7 +27,7 @@ pip install -r backend/requirements.txt
 
 Copy `.env.example` to `.env` and fill in your Angel One SmartAPI credentials locally. Never commit `.env`.
 
-Place `NIFTY_50_Historical_01012016_to_01012026.xlsx` inside `backend/data/`.
+The historical workbook is included in the repository under `backend/data/`; no manual dataset copy is needed.
 
 Start the API:
 
@@ -36,7 +37,9 @@ uvicorn backend.main:app --reload
 
 - Health check: http://127.0.0.1:8000/api/health
 - API documentation: http://127.0.0.1:8000/docs
-- NIFTY 50 snapshot: http://127.0.0.1:8000/api/market/nifty50
+- NIFTY 50 live snapshot (Angel One credentials required): http://127.0.0.1:8000/api/market/nifty50
+- Historical dataset summary: http://127.0.0.1:8000/api/historical/nifty50/summary
+- Historical OHLCV prices: http://127.0.0.1:8000/api/historical/nifty50/prices?limit=500
 
 Market-data endpoints require valid Angel One SmartAPI credentials. The configured NIFTY 50 instrument token must be verified against Angel One's current instrument master before live testing.
 
@@ -51,6 +54,7 @@ backend/
   services/               Application services
   integrations/           Angel One SmartAPI adapter
   modules/                Reused Part 1 Python modules
+  tests/                  Backend tests
   data/                   Historical NIFTY 50 dataset
 .env.example
 ```
