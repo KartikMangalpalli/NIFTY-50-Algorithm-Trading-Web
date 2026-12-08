@@ -1,13 +1,9 @@
-"""Latest daily-close strategy states for the six Part 1 systems.
-
-These are research signals calculated from the latest row in the bundled
-historical dataset. They are not intraday signals or trade instructions.
-"""
+"""Latest strategy states calculated on the freshest available daily candles."""
 from typing import Any
 import numpy as np
 import pandas as pd
 
-from backend.modules.indicators import adx, atr, bollinger_bands, donchian_channel, ema, macd, historical_volatility, rsi, sma, roc, zscore
+from backend.modules.indicators import adx, atr, donchian_channel, ema, macd, historical_volatility, rsi, sma, roc, zscore
 from backend.services.historical_data import _dataset
 from backend.services.strategy_engine import (
     _trend_signal, _mean_reversion_signal, _momentum_signal, _breakout_signal,
@@ -37,8 +33,11 @@ def _state(signal: pd.Series) -> tuple[str, int]:
     return "HOLD", current
 
 
-def get_latest_strategy_signals() -> dict[str, Any]:
-    df = _dataset()
+def get_latest_strategy_signals(df: pd.DataFrame | None = None, data_source: str | None = None) -> dict[str, Any]:
+    # Use the complete history plus any newly fetched Angel One daily candles.
+    df = (df if df is not None else _dataset()).copy()
+    if len(df) < 300:
+        raise ValueError("At least 300 daily observations are required to calculate the strategy indicators.")
     close, high, low = df["CLOSE"], df["HIGH"], df["LOW"]
     volume = df["SHARES_TRADED"].astype(float)
     latest_date = df.index[-1]
@@ -54,9 +53,7 @@ def get_latest_strategy_signals() -> dict[str, Any]:
     ma_signal = _ma_signal(ema(close, fast_period), ema(close, slow_period), macd_data["histogram"])
     adaptive_ma = _ma_signal(ema(close, 20), ema(close, 50), macd_data["histogram"])
     regimes, thresholds = _regimes(df)
-    adaptive = _adaptive_signal(regimes, trend, mean_rev, adaptive_ma, breakout, momentum)
 
-    bb = bollinger_bands(close, 20, 2.0)
     rsi_values = rsi(close, 14)
     adx_values = adx(high, low, close, 14)
     atr_values = atr(high, low, close, 14)
@@ -100,7 +97,7 @@ def get_latest_strategy_signals() -> dict[str, Any]:
             f"EMA ({slow_period})": _number(ema(close, slow_period).iloc[-1], 2),
             "MACD histogram": _number(macd_data["histogram"].iloc[-1], 2),
         }, "EMA crossover with MACD histogram confirmation; MA system selected by validation Sharpe."),
-        ("Adaptive Strategy Selection", adaptive, {
+        ("Adaptive Strategy Selection", _adaptive_signal(regimes, trend, mean_rev, adaptive_ma, breakout, momentum), {
             "Market regime": latest_regime,
             "ADX (14)": _number(adx_values["adx"].iloc[-1], 2),
             "Historical volatility (21d)": _number(hv.iloc[-1] * 100, 2),
@@ -113,25 +110,19 @@ def get_latest_strategy_signals() -> dict[str, Any]:
     for name, series, indicators, description in strategy_specs:
         action, active = _state(series)
         results.append({
-            "name": name,
-            "signal": action,
-            "position": "LONG" if active else "FLAT",
-            "calculated_at": date_label,
-            "indicators": indicators,
-            "method": description,
+            "name": name, "signal": action, "position": "LONG" if active else "FLAT",
+            "calculated_at": date_label, "indicators": indicators, "method": description,
         })
 
     return {
-        "symbol": "NIFTY 50",
-        "calculated_at": date_label,
+        "symbol": "NIFTY 50", "calculated_at": date_label,
         "latest_close": round(price, 2),
-        "data_source": "Bundled historical Excel dataset",
-        "data_status": "historical_only",
+        "data_source": data_source or "Bundled historical Excel dataset",
+        "data_status": "live_daily_candles" if data_source else "historical_only",
         "market_regime": latest_regime,
-        "ma_system_selected_on_validation": ma_name,
-        "signals": results,
+        "ma_system_selected_on_validation": ma_name, "signals": results,
         "disclaimer": (
-            "Signals are calculated from the latest available daily close in the bundled dataset. "
-            "They are historical research states, not live intraday signals, investment advice, or order instructions."
+            "Signals are calculated at the latest available daily close. "
+            "They are research states, not intraday signals, investment advice, or order instructions."
         ),
     }
