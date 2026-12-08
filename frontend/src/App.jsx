@@ -74,7 +74,6 @@ function App() {
   };
   useEffect(()=>{loadData();},[]);
   useEffect(()=>{
-    refreshLiveQuote();
     const timer=setInterval(refreshLiveQuote,60000);
     return ()=>clearInterval(timer);
   },[]);
